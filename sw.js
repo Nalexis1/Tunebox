@@ -1,6 +1,6 @@
 // Tunebox service worker: keeps the app itself available offline.
 // Your music lives in the browser's database, not in this cache.
-const CACHE = 'tunebox-v2';
+const CACHE = 'tunebox-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -16,16 +16,21 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Network first (so updates show up), cache when offline.
+// Network first (so updates show up), but fall back to the saved copy after 3 seconds
+// so the app still opens fast on a weak connection. The fresh copy is saved for next time.
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(req)
-      .then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-        return res;
-      })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(m => m || caches.match('./index.html')))
-  );
+  const fromCache = () => caches.match(req, { ignoreSearch: true }).then(m => m || caches.match('./index.html'));
+  const net = fetch(req).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    return res;
+  });
+  e.respondWith(new Promise(resolve => {
+    let done = false;
+    const finish = r => { if (!done && r) { done = true; resolve(r); } };
+    const timer = setTimeout(() => fromCache().then(m => m && finish(m)), 3000);
+    net.then(r => { clearTimeout(timer); finish(r); })
+       .catch(() => { clearTimeout(timer); fromCache().then(m => finish(m || Response.error())); });
+  }));
 });
