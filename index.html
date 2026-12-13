@@ -375,9 +375,9 @@ body.isplaying .sh-art .art{transform:none}
 .linkbtn{color:var(--muted);font-size:13px;text-decoration:underline;flex:none}
 .fld{display:block;margin-bottom:14px}
 .fld span{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
-.fld input,.ef textarea{width:100%;background:#ffffff10;border:1px solid #ffffff1a;border-radius:8px;padding:11px 12px;color:var(--text);font:inherit;font-size:16px;outline:none}
+.fld input,.fld select,.ef textarea{width:100%;background:#ffffff10;border:1px solid #ffffff1a;border-radius:8px;padding:11px 12px;color:var(--text);font:inherit;font-size:16px;outline:none}
 .ef textarea{resize:vertical;min-height:220px;line-height:1.5;font-size:15px}
-.fld input:focus,.ef textarea:focus{border-color:var(--accent2)}
+.fld input:focus,.fld select:focus,.ef textarea:focus{border-color:var(--accent2)}
 .ef-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
 .ef-btns .primary,.ef-btns .secondary{padding:11px 22px;font-size:14px}
 .mtitle{font-size:20px;font-weight:800;padding:12px 12px 4px}
@@ -1048,25 +1048,42 @@ function editForm({heading,img,round,canRemoveImg,fields,onSave,saveLabel='Save'
   openModal(`<form class="ef" autocomplete="off"><h3>${heading}</h3>
     ${img!==undefined?`<div class="ef-img"><label class="ef-pic ${round?'round':''}"><span class="pv">${img?`<img src="${img}" alt="">`:ph}</span><input type="file" accept="image/*" hidden></label>
       <div class="ef-imgbtns"><button type="button" class="ghost" data-pick>${ic('image')}Choose photo</button>${canRemoveImg?`<button type="button" class="linkbtn" data-rmimg>Remove custom photo</button>`:''}</div></div>`:''}
-    ${fields.map(f=>`<label class="fld"><span>${f.label}</span><input name="${f.k}" value="${esc(f.v??'')}" ${f.num?'inputmode="numeric"':''} ${f.list?`list="dl-${f.k}"`:''} placeholder="${esc(f.ph||'')}">${f.list?`<datalist id="dl-${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}</label>`).join('')}
+    ${fields.map(f=>f.genre?genreSelect(f):`<label class="fld"><span>${f.label}</span><input name="${f.k}" value="${esc(f.v??'')}" ${f.num?'inputmode="numeric"':''} placeholder="${esc(f.ph||'')}"></label>`).join('')}
     <div class="ef-btns"><button type="button" class="secondary" data-close>Cancel</button><button class="primary">${saveLabel}</button></div></form>`,'wide');
   const form=$('#modal form'),fi=form.querySelector('input[type=file]'),pv=form.querySelector('.pv');
+  form.querySelectorAll('[data-gsel]').forEach(sel=>{const box=form.querySelector(`[name="${sel.name}__custom"]`);
+    sel.addEventListener('change',()=>{const on=sel.value==='__custom';box.hidden=!on;if(on)box.focus()})});
   form.querySelector('[data-pick]')?.addEventListener('click',()=>fi.click());
   fi?.addEventListener('change',async()=>{const f=fi.files[0];fi.value='';if(!f)return;
     try{newImg=await squareImage(f);pv.innerHTML=`<img src="${URL.createObjectURL(newImg)}" alt="">`}catch{toast("Couldn't read that image")}});
   form.querySelector('[data-rmimg]')?.addEventListener('click',e=>{newImg=null;pv.innerHTML=ph;e.target.remove()});
   form.addEventListener('submit',async e=>{e.preventDefault();
     const vals=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,String(v).trim()]));
+    // "Other…" in a genre dropdown means: use what was typed in the box under it
+    for(const k of Object.keys(vals))if(vals[k]==='__custom')vals[k]=vals[k+'__custom']||'';
     const btn=form.querySelector('.primary');btn.disabled=true;
     try{await onSave(vals,newImg);closeModal()}catch(err){console.error(err);toast('Could not save that');btn.disabled=false}});
   if(!isPhone())setTimeout(()=>form.querySelector('.fld input')?.focus(),50);
 }
-const genreList=()=>S.genres.map(g=>g.name);
+const COMMON_GENRES=['Pop','Hip-Hop','Rap','R&B','Trap','Drill','Rock','Alternative','Indie','Metal','Punk','Electronic','Dance','House','Techno','Drum & Bass','Dubstep','Lo-Fi','Ambient','Country','Folk','Singer-Songwriter','Jazz','Blues','Soul','Funk','Gospel','Reggae','Reggaeton','Latin','Afrobeats','K-Pop','J-Pop','Classical','Soundtrack','Instrumental','Comedy','Podcast'];
+// genre dropdown: your genres first, then common ones, plus "None" and "Other…"
+function genreSelect(f){
+  const cur=f.v||'',mine=S.genres.map(g=>g.name).sort(cmp),mk=new Set(mine.map(gKey));
+  const more=COMMON_GENRES.filter(g=>!mk.has(gKey(g)));
+  if(cur&&!mk.has(gKey(cur))&&!more.some(g=>gKey(g)===gKey(cur)))mine.unshift(cur);
+  const opt=g=>`<option value="${esc(g)}" ${gKey(g)===gKey(cur)&&cur?'selected':''}>${esc(g)}</option>`;
+  return `<label class="fld"><span>${f.label}</span><select name="${f.k}" data-gsel>
+    <option value="" ${cur?'':'selected'}>None</option>
+    ${mine.length?`<optgroup label="Your genres">${mine.map(opt).join('')}</optgroup>`:''}
+    <optgroup label="More genres">${more.map(opt).join('')}</optgroup>
+    <option value="__custom">Other… (type your own)</option></select>
+    <input name="${f.k}__custom" placeholder="Type a genre" hidden style="margin-top:8px"></label>`;
+}
 const featSuffix=t=>t.artistFeats.length?' feat. '+t.artistFeats.join(', '):'';
 function editSong(t){
   editForm({heading:'Edit song',img:t.coverUrl,canRemoveImg:t.customArt,
     fields:[{k:'title',label:'Title',v:t.title},{k:'artist',label:'Artist',v:t.artist,ph:'e.g. Drake feat. Future'},{k:'album',label:'Album',v:t.album},
-      {k:'genre',label:'Genre',v:t.genreName,list:genreList()},{k:'no',label:'Track number',v:t.no||'',num:true}],
+      {k:'genre',label:'Genre',v:t.genreName,genre:true},{k:'no',label:'Track number',v:t.no||'',num:true}],
     onSave:async(v,img)=>{
       if((v.album||'Unknown Album')!==t.album)await keepAlbumArt([t]);
       await saveInfo([t],i=>{i.title=v.title||t.title;i.artist=v.artist||'Unknown Artist';i.album=v.album||'Unknown Album';i.genre=v.genre;i.no=parseInt(v.no)||0});
@@ -1096,7 +1113,7 @@ async function keepAlbumArt(leaving){
 }
 function editAlbum(a){
   editForm({heading:'Edit album',img:a.cover,canRemoveImg:a.custom,
-    fields:[{k:'title',label:'Album name',v:a.title},{k:'artist',label:'Album artist',v:a.artist},{k:'genre',label:'Genre',v:a.genre,list:genreList()},{k:'year',label:'Year',v:a.year,num:true}],
+    fields:[{k:'title',label:'Album name',v:a.title},{k:'artist',label:'Album artist',v:a.artist},{k:'genre',label:'Genre',v:a.genre,genre:true},{k:'year',label:'Year',v:a.year,num:true}],
     onSave:async(v,img)=>{
       const title=v.title||a.title,artist=v.artist||a.artist,artistChanged=artist!==a.artist,genreChanged=v.genre!==a.genre;
       const single=new Set(a.tracks.map(t=>t.ar.key)).size===1;
