@@ -304,6 +304,30 @@ input[type=range]:hover::-moz-range-thumb{opacity:1}
 .setrow input[type=range]::-webkit-slider-thumb{opacity:1;width:18px;height:18px}
 .player.idle .ctl,.player.idle .vol{opacity:.4;pointer-events:none}
 
+/* gestures */
+.main{touch-action:pan-y;overflow-x:hidden}
+.sh-art,.sh-top,.sh-info,.sh-btns,.sh-foot,.sh-times{touch-action:none}
+.ghint{position:fixed;z-index:60;pointer-events:none;opacity:0;transition:opacity .15s}
+#backHint{left:0;top:50%;width:46px;height:46px;border-radius:50%;background:#ffffffe6;color:#000;display:grid;place-items:center;box-shadow:0 6px 20px #0008}
+#backHint svg{width:24px;height:24px}
+#backHint.ready{background:var(--accent);color:#0a0a0a}
+#pullHint{left:50%;background:#ffffffe6;color:#000;border-radius:999px;padding:9px 16px;font-weight:700;font-size:13px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0008;white-space:nowrap}
+#pullHint.ready{background:var(--accent);color:#0a0a0a}
+#pullHint svg,#upHint svg{width:18px;height:18px}
+#upHint{left:50%;bottom:calc(var(--sb) + 18px);transform:translateX(-50%);color:#ffffffd0;font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center;z-index:45;white-space:nowrap}
+.rows{position:relative}
+.row.swiping{position:relative;z-index:1;background:var(--elev)}
+.swbg{position:absolute;left:-16px;right:-16px;border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 22px;color:#fff;font-weight:700;font-size:13px;pointer-events:none;z-index:0;background:#2a2a30;transition:background .15s}
+.swbg.l{justify-content:flex-start}.swbg.r{justify-content:flex-end}
+.swbg.l.go{background:var(--accent);color:#0a0a0a}.swbg.r.go{background:#e0457b}
+.swbg svg{width:22px;height:22px;transition:transform .15s}
+.swbg.go svg{transform:scale(1.25)}
+.sh-art{position:relative}
+.burst{position:absolute;left:50%;top:50%;width:110px;height:110px;margin:-55px 0 0 -55px;color:#fff;pointer-events:none;filter:drop-shadow(0 8px 24px #000a);animation:burst .85s cubic-bezier(.2,.9,.3,1.3) forwards}
+.burst svg{width:100%;height:100%}
+@keyframes burst{0%{transform:scale(.2);opacity:0}25%{transform:scale(1.15);opacity:1}45%{transform:scale(.95)}70%{transform:scale(1);opacity:1}100%{transform:scale(1.25) translateY(-30px);opacity:0}}
+@media (max-width:760px){.player{touch-action:none}}
+
 /* full-screen now playing */
 .sheet{position:fixed;inset:0;z-index:40;isolation:isolate;background:#000;overflow:hidden;
   padding:calc(var(--st) + 12px) 24px calc(var(--sb) + 24px);transform:translateY(100%);visibility:hidden;transition:transform .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
@@ -433,6 +457,10 @@ body.selmode .selbar{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .pkrow b{display:block;font-size:15px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pkrow .tx span{display:block;font-size:12px;color:var(--muted);margin:2px 0 0;font-weight:500}
 .pkrow input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.glist{list-style:none;display:grid}
+.glist li{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.glist li:first-child{border-top:0}
+.glist span{color:var(--muted);text-align:right}
 .bklist{margin:0 0 6px 18px;display:grid;gap:8px;font-size:14px;line-height:1.45;color:var(--text)}
 .bklist li::marker{color:var(--accent2)}
 .chk{display:flex;align-items:center;gap:10px;font-size:14px;margin:4px 0 0;cursor:pointer}
@@ -1979,6 +2007,19 @@ function settingsView(){
     <div class="setrow"><div><b>Find lyrics automatically</b><span>Looks up lyrics for songs that don't have any, from LRCLIB, a free lyrics site. Only the song's name, artist and length are sent.</span></div>${sw('autoLyrics',true)}</div>
     <div class="setrow"><div><b>Lyrics for your whole library</b><span>${(()=>{const n=S.tracks.filter(t=>!t.lyricsText).length,h=S.tracks.length-n;return `${plural(h,'song')} ${h===1?'has':'have'} lyrics. Fetch them for the other ${n} now so they work offline too.`})()}</span></div><button class="smallbtn" data-a="lyricsall">Find all</button></div>
   </div>
+  <div class="setgroup"><h3>Gestures</h3>
+    <ul class="glist">
+      <li><b>Swipe a song right</b><span>Play it next</span></li>
+      <li><b>Swipe a song left</b><span>Like or unlike it</span></li>
+      <li><b>Swipe from the left edge</b><span>Go back</span></li>
+      <li><b>Pull down at the top of a page</b><span>Shuffle what's on it</span></li>
+      <li><b>Swipe the mini player up</b><span>Open the full player</span></li>
+      <li><b>Swipe the mini player or cover sideways</b><span>Next or previous song</span></li>
+      <li><b>Double-tap the cover</b><span>Like the song</span></li>
+      <li><b>Full player: swipe down / up</b><span>Close it / see the queue</span></li>
+      <li><b>Press and hold a song</b><span>Select several songs</span></li>
+    </ul>
+  </div>
   <div class="setgroup"><h3>Look</h3>
     <div class="setrow"><div><b>Colors follow the song</b><span>Buttons and highlights take on the colors of the album art that's playing</span></div>${sw('followColors',true)}</div>
   </div>
@@ -2479,7 +2520,8 @@ function paintHearts(pop){
     b.classList.toggle('on',on);b.innerHTML=ic(on?'heart':'heartO');
     if(pop&&on){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}});
 }
-function openSheet(){if(S.cur){closeModal();$('#sheet').classList.add('open');if($('#sheet').classList.contains('lyr'))renderLyrics()}}
+function openSheet(){if(S.cur){closeModal();$('#sheet').classList.add('open');
+  if(isPhone()&&!store.get('gestureTip',false)){store.set('gestureTip',true);setTimeout(()=>toast('Tip: swipe the cover to skip, double-tap to like'),700)}if($('#sheet').classList.contains('lyr'))renderLyrics()}}
 function closeSheet(){$('#sheet').classList.remove('open')}
 function markPlaying(){
   $$('.row[data-id]').forEach(r=>r.classList.toggle('playing',!!S.cur&&+r.dataset.id===S.cur.id));
@@ -2625,7 +2667,7 @@ content.addEventListener('pointerdown',e=>{
   lastPtr=e.pointerType;clearTimeout(lpT);
   const r=e.target.closest('.row[data-id]');if(!r||e.pointerType==='mouse'||inSel())return;
   lpXY=[e.clientX,e.clientY];
-  lpT=setTimeout(()=>{lpT=null;lpFired=true;enterSel();toggleSel(r,true);try{navigator.vibrate?.(12)}catch{}},480);
+  lpT=setTimeout(()=>{lpT=null;lpFired=true;enterSel();toggleSel(r,true);haptic()},480);
 });
 content.addEventListener('pointermove',e=>{if(lpT&&lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10){clearTimeout(lpT);lpT=null}});
 ['pointerup','pointercancel'].forEach(ev=>content.addEventListener(ev,()=>{clearTimeout(lpT);lpT=null}));
@@ -2636,15 +2678,161 @@ document.addEventListener('contextmenu',e=>{const r=e.target.closest('.row[data-
 $('#np').addEventListener('click',e=>{if(e.target.closest('[data-like]'))return;if(isPhone()||e.target.closest('.art')){e.preventDefault();e.stopPropagation();openSheet()}},true);
 $('#pickBackup').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)confirmRestore(f)});
 ['pickFiles','pickFolder'].forEach(id=>$('#'+id).addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';importFiles(f)}));
-$('#back').addEventListener('click',()=>{
+function goBack(){
   if(S.q){S.q='';$('#q').value='';return render()}
   if(S.hist.length){S.view=S.hist.pop();render()}
-});
+}
+$('#back').addEventListener('click',goBack);
 let qT;$('#q').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{S.q=e.target.value.trim();render()},120)});
 
-let sy=null;
-$('#sheet').addEventListener('touchstart',e=>{sy=e.target.closest('input,.sh-lyrics')?null:e.touches[0].clientY},{passive:true});
-$('#sheet').addEventListener('touchend',e=>{if(sy!=null&&e.changedTouches[0].clientY-sy>90)closeSheet();sy=null},{passive:true});
+/* ================= gestures (touch screens) ================= */
+// a tiny tap of feedback: Android vibrates; iPhone (iOS 18+) gives a haptic tick when a hidden switch is toggled
+const haptic=(()=>{let lab=null;return()=>{try{
+  if(navigator.vibrate){navigator.vibrate(8);return}
+  if(!isIOS)return;
+  if(!lab){const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.id='hapticSw';i.tabIndex=-1;i.setAttribute('aria-hidden','true');
+    lab=document.createElement('label');lab.htmlFor='hapticSw';lab.setAttribute('aria-hidden','true');
+    for(const el of[i,lab]){el.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';el.addEventListener('click',e=>e.stopPropagation())}
+    document.body.append(i,lab)}
+  lab.click()}catch{}}})();
+// after a swipe, the finger lifting must not also count as a tap
+let noClick=0;
+addEventListener('click',e=>{if(performance.now()<noClick){e.stopPropagation();e.preventDefault()}},true);
+
+const G={on:false};
+const hint=(id,html)=>{let el=$('#'+id);if(!el){el=document.createElement('div');el.id=id;el.className='ghint';document.body.append(el)}if(html!=null&&el.innerHTML!==html)el.innerHTML=html;return el};
+const vel=()=>{const h=G.hist,a=h[0],b=h[h.length-1],dt=b[0]-a[0];return dt>0?{x:(b[1]-a[1])/dt,y:(b[2]-a[2])/dt}:{x:0,y:0}};
+const anim=(el,css,ms=260)=>{if(!el)return;el.style.transition=`transform ${ms}ms cubic-bezier(.2,.8,.2,1),opacity ${ms}ms`;Object.assign(el.style,css);
+  setTimeout(()=>{if(el.style.transition.includes(ms+'ms'))el.style.transition=''},ms+30)};
+const resetEl=el=>{if(el){el.style.transition='';el.style.transform='';el.style.opacity=''}};
+// slide the old song out and the new one in, the way the finger went
+function slideSwap(getEl,dir,change){
+  const el=getEl();anim(el,{transform:`translateX(${-dir*115}%)`,opacity:'0'},170);
+  setTimeout(()=>{change();const n=getEl();if(!n)return;n.style.transition='none';n.style.transform=`translateX(${dir*70}%)`;n.style.opacity='0';
+    void n.offsetWidth;anim(n,{transform:'',opacity:''},300)},175);
+}
+// swiping always goes to the actual previous song (the ⏮ button restarts first, like other players)
+function skipBy(dir){finishFade();if(dir>0)next(false);else if(S.qi>0){S.qi--;start()}else{audio.currentTime=0}}
+// pull down at the top of a page: shuffle what's on it
+function pullTarget(){
+  if(!S.tracks.length||S.q)return null;
+  const pb=$('#content [data-playall]');
+  if(pb)return {list:lists[+pb.dataset.playall],key:pb.dataset.key,name:resolveSource(pb.dataset.key)?.title||'this'};
+  if(['home','songs','albums','artists','genres'].includes(S.view.t))return {list:S.tracks,key:'songs',name:'your library'};
+  return null;
+}
+function pullShuffle(tg){
+  if(!S.shuffle){S.shuffle=true;store.set('shuffle',true);$$('[data-a=shuffle]').forEach(b=>b.classList.add('on'))}
+  playList(tg.list,null,tg.key);toast(`Shuffling ${tg.name}`);
+}
+function likeBurst(){
+  const box=$('#shArt');if(!box||!S.cur)return;
+  const b=document.createElement('div');b.className='burst';b.innerHTML=ic('heart');box.append(b);setTimeout(()=>b.remove(),900);
+  haptic();if(!S.cur.liked)toggleLike(S.cur);
+}
+let lastArtTap=0;
+
+function gStart(e){
+  G.on=false;
+  if(e.touches.length!==1)return;
+  const p=e.touches[0],t=e.target,now=performance.now();
+  if($('#modal').classList.contains('open')||t.closest('input,textarea,select'))return;
+  Object.assign(G,{on:true,x0:p.clientX,y0:p.clientY,dx:0,dy:0,lock:null,kind:null,armed:false,t,hist:[[now,p.clientX,p.clientY]],zone:null});
+  if($('#sheet').classList.contains('open')){G.zone=t.closest('#sheet')?'sheet':null;G.onArt=!!t.closest('#shArt');G.inLyr=!!t.closest('.sh-lyrics');}
+  else if(isPhone()&&t.closest('#player')&&S.cur)G.zone='mini';
+  else if(t.closest('#main')){G.zone='main';G.edge=p.clientX<28&&(S.hist.length>0||!!S.q);G.row=t.closest('#content .row[data-id]');G.top=main.scrollTop<=0}
+  if(!G.zone)G.on=false;
+}
+function pick(dx,dy){
+  const h=G.lock==='h';
+  if(G.zone==='sheet'){
+    if(h&&G.onArt&&!$('#sheet').classList.contains('lyr'))return 'art';
+    if(!h&&!G.inLyr)return dy>0?'sheetDown':'sheetUp';
+    if(!h&&G.inLyr&&dy>0&&$('#shLyrics').scrollTop<=0)return 'sheetDown';
+    return null;
+  }
+  if(G.zone==='mini')return h?'miniH':(dy<0?'miniUp':null);
+  if(G.zone==='main'){
+    if(inSel())return null;
+    if(h&&G.edge&&dx>0)return 'back';
+    if(h&&G.row)return 'row';
+    if(!h&&dy>0&&G.top&&main.scrollTop<=0&&(G.pull=pullTarget()))return 'pull';
+  }
+  return null;
+}
+function gMove(e){
+  if(!G.on||e.touches.length!==1)return;
+  const p=e.touches[0];G.dx=p.clientX-G.x0;G.dy=p.clientY-G.y0;
+  G.hist.push([performance.now(),p.clientX,p.clientY]);if(G.hist.length>5)G.hist.shift();
+  const {dx,dy}=G;
+  if(!G.lock){
+    if(Math.hypot(dx,dy)<10)return;
+    G.lock=Math.abs(dx)>Math.abs(dy)?'h':'v';
+    G.kind=pick(dx,dy);
+    if(!G.kind){G.on=false;return}
+    clearTimeout(lpT);lpT=null; // a swipe is not a press-and-hold
+    if(G.kind==='row'){const r=G.row,box=r.closest('.rows');
+      const bg=document.createElement('div');bg.className='swbg';bg.style.top=r.offsetTop+'px';bg.style.height=r.offsetHeight+'px';box.insertBefore(bg,r);G.bg=bg;r.classList.add('swiping')}
+  }
+  const cross=on=>{if(on!==G.armed){G.armed=on;if(on)haptic()}};
+  switch(G.kind){
+    case 'back':{const x=Math.max(0,dx);main.style.transition='none';main.style.transform=`translateX(${x*.85}px)`;
+      const k=Math.min(1,x/110);cross(x>=110);
+      const el=hint('backHint',ic('back'));el.classList.toggle('ready',G.armed);el.style.opacity=k;el.style.transform=`translate(${-50+k*60}px,-50%) scale(${.6+.4*k})`;break}
+    case 'pull':{const y=Math.max(0,dy),k=Math.min(1,y/120);cross(y>=120);
+      const el=hint('pullHint',`${ic('shuffle')}<span>${G.armed?'Let go to shuffle':'Pull to shuffle'}</span>`);
+      el.classList.toggle('ready',G.armed);el.style.opacity=Math.min(1,k*1.4);
+      el.style.top=(main.getBoundingClientRect().top+64)+'px';el.style.transform=`translate(-50%,${-20+k*30}px) scale(${.8+.2*k})`;
+      el.querySelector('svg').style.transform=`rotate(${k*180}deg)`;break}
+    case 'row':{const w=G.row.offsetWidth,lim=w*.55,x=Math.abs(dx)>lim?Math.sign(dx)*(lim+(Math.abs(dx)-lim)*.25):dx;
+      G.row.style.transition='none';G.row.style.transform=`translateX(${x}px)`;cross(Math.abs(dx)>=72);
+      const t=S.byId.get(+G.row.dataset.id),right=dx>0;
+      G.bg.className='swbg '+(right?'l':'r')+(G.armed?' go':'');
+      G.bg.innerHTML=right?`${ic('playnext')}<span>Play next</span>`:`<span>${t?.liked?'Unlike':'Like'}</span>${ic(t?.liked?'heartO':'heart')}`;break}
+    case 'miniH':{const el=$('#np');el.style.transition='none';el.style.transform=`translateX(${dx}px)`;el.style.opacity=String(Math.max(.2,1-Math.abs(dx)/260));cross(Math.abs(dx)>=70);break}
+    case 'miniUp':{const sh=$('#sheet'),y=Math.min(0,dy);sh.style.transition='none';sh.style.visibility='visible';sh.style.transform=`translateY(calc(100% + ${y}px))`;cross(y<=-90);break}
+    case 'sheetDown':{const sh=$('#sheet');sh.style.transition='none';sh.style.transform=`translateY(${Math.max(0,dy)}px)`;cross(dy>=120);break}
+    case 'sheetUp':{const el=$('.sh-inner');el.style.transition='none';el.style.transform=`translateY(${Math.max(-60,dy*.3)}px)`;cross(dy<=-90);
+      const hn=hint('upHint',`${ic('queue')}<span>${G.armed?'Let go for the queue':'Swipe up for the queue'}</span>`);hn.style.opacity=Math.min(1,-dy/90);break}
+    case 'art':{const el=$('#shArt .art');if(el){el.style.transition='none';el.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`;el.style.opacity=String(Math.max(.35,1-Math.abs(dx)/400))}cross(Math.abs(dx)>=80);break}
+  }
+}
+function gEnd(e,cancel){
+  if(!G.on)return;G.on=false;
+  const now=performance.now(),{dx,dy,kind}=G;
+  // a quick tap on the cover: two in a row = like
+  if(!G.lock){if(G.zone==='sheet'&&G.onArt&&!cancel){if(now-lastArtTap<320){lastArtTap=0;likeBurst()}else lastArtTap=now}return}
+  noClick=now+450;
+  const v=vel(),fast=(a,b)=>!cancel&&(a||b);
+  switch(kind){
+    case 'back':{const go=fast(dx>=110,v.x>.5&&dx>40);hint('backHint').style.opacity=0;hint('backHint').classList.remove('ready');
+      if(go){anim(main,{transform:`translateX(${innerWidth}px)`},200);
+        setTimeout(()=>{goBack();main.style.transition='none';main.style.transform='translateX(-50px)';main.style.opacity='.4';
+          void main.offsetWidth;anim(main,{transform:'',opacity:''},280)},190)}
+      else anim(main,{transform:''},220);break}
+    case 'pull':{const el=hint('pullHint');el.style.opacity=0;el.classList.remove('ready');if(!cancel&&dy>=120&&G.pull)pullShuffle(G.pull);break}
+    case 'row':{const r=G.row,bg=G.bg,t=S.byId.get(+r.dataset.id),go=!cancel&&Math.abs(dx)>=72;
+      anim(r,{transform:''},240);setTimeout(()=>{bg.remove();r.classList.remove('swiping');r.style.transition=''},250);
+      if(go&&t){if(dx>0)playNext([t]);else toggleLike(t)}break}
+    case 'miniH':{const go=fast(Math.abs(dx)>=70,Math.abs(v.x)>.5&&Math.abs(dx)>30);
+      if(go){const dir=dx<0?1:-1;slideSwap(()=>$('#np'),dir,()=>{resetEl($('#np'));skipBy(dir)})}
+      else anim($('#np'),{transform:'',opacity:''},220);break}
+    case 'miniUp':{const sh=$('#sheet'),go=fast(dy<=-90,v.y<-.4&&dy<-30);
+      sh.style.transition='';sh.style.transform='';sh.style.visibility='';if(go)openSheet();break}
+    case 'sheetDown':{const sh=$('#sheet'),go=fast(dy>=120,v.y>.5&&dy>40);
+      sh.style.transition='';sh.style.transform='';if(go)closeSheet();break}
+    case 'sheetUp':{anim($('.sh-inner'),{transform:''},240);hint('upHint').style.opacity=0;if(!cancel&&dy<=-90)showQueue();break}
+    case 'art':{const go=fast(Math.abs(dx)>=80,Math.abs(v.x)>.5&&Math.abs(dx)>30);
+      if(go){const dir=dx<0?1:-1;slideSwap(()=>$('#shArt .art'),dir,()=>skipBy(dir))}
+      else anim($('#shArt .art'),{transform:'',opacity:''},240);break}
+  }
+}
+addEventListener('touchstart',gStart,{passive:true});
+addEventListener('touchmove',gMove,{passive:true});
+addEventListener('touchend',e=>gEnd(e,false),{passive:true});
+addEventListener('touchcancel',e=>gEnd(e,true),{passive:true});
+$('#shArt').addEventListener('dblclick',likeBurst);
+
 
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#modal').classList.contains('open'))return closeModal();
