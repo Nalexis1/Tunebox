@@ -304,6 +304,31 @@ input[type=range]:hover::-moz-range-thumb{opacity:1}
 .setrow input[type=range]::-webkit-slider-thumb{opacity:1;width:18px;height:18px}
 .player.idle .ctl,.player.idle .vol{opacity:.4;pointer-events:none}
 
+/* artist pages */
+.about{background:#ffffff0d;border-radius:12px;padding:16px 18px;margin:8px 0 6px;max-width:760px}
+.about.loading,.about.empty{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;flex-wrap:wrap;justify-content:space-between}
+.about.loading{justify-content:flex-start}.about .spin{width:18px;height:18px;margin:0}
+.about-k{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent2);margin-bottom:8px}
+.about-bio{font-size:14.5px;line-height:1.55;color:#ffffffd8;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.about-bio.open{-webkit-line-clamp:unset;display:block}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 20px;margin:14px 0 4px}
+.facts dt{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.facts dd{font-size:14px;margin-top:2px;line-height:1.35}
+.about-src{margin-top:14px;font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap}
+.about-src a{color:var(--muted);text-decoration:underline;cursor:pointer}.about-src span{flex:1}
+.smallbtn.more{margin:6px 0 4px}
+.youtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:12px}
+.yt{background:#ffffff0d;border-radius:10px;padding:14px}
+.yt b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.yt span{font-size:12px;color:var(--muted)}
+.youline{font-size:14px;color:var(--muted);padding:4px 0}.youline a{color:var(--text);font-weight:700;cursor:pointer}
+.aplist{display:grid;gap:4px;margin:6px 0 4px}
+.aprow{display:flex;gap:12px;align-items:center;text-align:left;padding:8px;border-radius:8px;background:none;color:inherit;border:0;cursor:pointer;width:100%}
+.aprow:hover{background:#ffffff10}
+.aprow img,.apph{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;background:#ffffff14;display:grid;place-items:center}
+.apph svg{width:22px;height:22px;color:var(--muted)}
+.aprow b{display:block;font-size:14.5px}.aprow span{font-size:12.5px;color:var(--muted)}
+
 /* gestures */
 .main{touch-action:pan-y;overflow-x:hidden}
 .sh-art,.sh-top,.sh-info,.sh-btns,.sh-foot,.sh-times{touch-action:none}
@@ -386,6 +411,7 @@ body.isplaying .sh-art .art{transform:none}
 /* modal / action sheet */
 .modal{position:fixed;inset:0;z-index:70;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
 .modal.open{opacity:1;visibility:visible;transition:opacity .2s}
+.modal{cursor:pointer}.mbox{cursor:auto;overscroll-behavior:contain}
 .mbox{background:#1f1f25;border-radius:14px;width:100%;max-width:400px;max-height:86vh;overflow:auto;padding:8px;box-shadow:0 30px 80px #000c;transform:translateY(12px) scale(.98);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .mbox.wide{max-width:480px}
 .modal.open .mbox{transform:none}
@@ -511,7 +537,7 @@ body.selmode .selbar{opacity:1;transform:translate(-50%,0);pointer-events:auto}
   .big{font-size:30px;margin:6px 0 10px}
   .kicker{display:none}
   .modal{align-items:flex-end;padding:0}
-  .mbox,.mbox.wide{max-width:none;border-radius:18px 18px 0 0;padding:8px 8px calc(14px + var(--sb));transform:translateY(100%)}
+  .mbox,.mbox.wide{max-width:none;max-height:80vh;border-radius:18px 18px 0 0;padding:8px 8px calc(14px + var(--sb));transform:translateY(100%)}
   .mbox::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#ffffff30;margin:4px auto 6px}
   .ly{font-size:24px}
 }
@@ -751,15 +777,35 @@ function cleanAlbum(s){
   return {title:t.trim()||'Unknown Album',type};
 }
 const artistKey=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/^the\s+/,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-// split "A, B & C" into names, but keep names you already have whole ("Earth, Wind & Fire"),
-// keep "Tyler, The Creator" together, and never split on "x" ("Malcolm X")
-function splitNames(s,known){
-  s=String(s).trim();
-  if(known&&known.has(artistKey(s)))return [s];
-  const out=[];
-  for(const p of s.split(/\s*(?:,|&|\band\b|\/)\s*/i).map(x=>x.trim()).filter(Boolean)){
-    if(out.length&&/^the\s/i.test(p))out[out.length-1]+=', '+p;else out.push(p)}
-  return out;
+// acts whose names contain a comma or "&" and must never be split up
+const ONE_ACT=new Set(['Tyler, The Creator','Earth, Wind & Fire','Crosby, Stills & Nash','Crosby, Stills, Nash & Young','Emerson, Lake & Palmer',
+  'Peter, Paul and Mary','Blood, Sweat & Tears','Simon & Garfunkel','Hall & Oates','Daryl Hall & John Oates','Brooks & Dunn','Big & Rich',
+  'Sam & Dave','Ashford & Simpson','Captain & Tennille','Ike & Tina Turner','Ike & Tina','Chase & Status','Mumford & Sons','She & Him','Sonny & Cher',
+  'Kool & the Gang','Up & Down','Now, Now','Dan + Shay','Chloe x Halle','Lil Nas X','Me, Myself & I','Iron & Wine','Belle & Sebastian',
+  'Angus & Julia Stone','Matt & Kim','Eric B. & Rakim','DJ Jazzy Jeff & The Fresh Prince',
+  'Marina and the Diamonds','Florence + the Machine','Bob Marley & The Wailers','Tom Petty and the Heartbreakers','Huey Lewis & the News',
+  'Prince & The Revolution','Echo & the Bunnymen','Siouxsie and the Banshees','Katrina & the Waves','Hootie & the Blowfish','Derek & the Dominos',
+  'Edward Sharpe & the Magnetic Zeros','Martha & the Vandellas','Smokey Robinson & the Miracles','Gladys Knight & the Pips','KC & the Sunshine Band',
+  'Bruce Springsteen & the E Street Band','Nick Cave & the Bad Seeds','Of Monsters and Men','Coheed and Cambria',
+ 'Macklemore & Ryan Lewis','Years & Years','Above & Beyond','Aly & AJ','Tegan and Sara','Jay & Silent Bob'].map(n=>artistKey(n)));
+// split "A, B & C" into people. Commas always split ("Playboi Carti, The Weeknd" is two artists);
+// "&", "and", "x" and "+" only split when one side is an artist you have on their own, or it's part of a list,
+// so duos and bands like "Simon & Garfunkel" or "Hootie & the Blowfish" stay whole. In a "feat." list, "&" always splits.
+function splitNames(s,known,loose){
+  s=String(s).trim();if(!s)return [];
+  const whole=artistKey(s);if(ONE_ACT.has(whole))return [s];
+  const hard=s.split(/\s*(?:,|;|\s\/\s|\/)\s*/).map(x=>x.trim()).filter(Boolean);
+  // glue pieces back when together they're one act ("Tyler" + "The Creator")
+  const pieces=[];
+  for(const p of hard){const prev=pieces[pieces.length-1];
+    if(prev!=null&&(ONE_ACT.has(artistKey(prev+', '+p))||(known&&known.has(artistKey(prev+', '+p)))))pieces[pieces.length-1]=prev+', '+p;else pieces.push(p)}
+  const list=pieces.length>1||loose,out=[];
+  for(const p of pieces){
+    if(ONE_ACT.has(artistKey(p))){out.push(p);continue}
+    const soft=p.split(/\s+(?:&|and|x|×|\+|with)\s+(?!the\s)/i).map(x=>x.trim()).filter(Boolean);
+    if(soft.length>1&&(list||soft.some(x=>known&&known.has(artistKey(x)))))out.push(...soft);else out.push(p);
+  }
+  return out.length?out:[s];
 }
 const FEAT_IN_ARTIST=/\s*[\(\[]?\s*\b(?:feat\.?|ft\.?|featuring)\s+([^\)\]]+)[\)\]]?\s*$/i;
 const FEAT_IN_TITLE=/[\(\[]\s*(feat\.?|ft\.?|featuring|with)\s+([^\)\]]+)[\)\]]/i;
@@ -767,9 +813,9 @@ const FEAT_IN_TITLE=/[\(\[]\s*(feat\.?|ft\.?|featuring|with)\s+([^\)\]]+)[\)\]]/
 function splitFeat(artist,title,known){
   let main=artist,artistFeats=[],feats=[];
   const m=artist.match(FEAT_IN_ARTIST);
-  if(m&&m.index>0){main=artist.slice(0,m.index).trim();artistFeats=splitNames(m[1],known)}
+  if(m&&m.index>0){main=artist.slice(0,m.index).trim();artistFeats=splitNames(m[1],known,true)}
   const tm=String(title).match(FEAT_IN_TITLE);
-  let tf=tm?splitNames(tm[2],known):[];
+  let tf=tm?splitNames(tm[2],known,true):[];
   // "(with Strings)" isn't a person: only trust "with" for artists you actually have
   if(tm&&/^with$/i.test(tm[1]))tf=tf.filter(n=>known&&known.has(artistKey(n)));
   feats=[...artistFeats,...tf];
@@ -797,14 +843,16 @@ const baseName=n=>String(n).replace(/\.[^.]+$/,'').toLowerCase();
 /* ================= on-device storage ================= */
 const DB={
   _db:null,
-  open(){return this._db||(this._db=new Promise((res,rej)=>{const r=indexedDB.open('tunebox',3);
+  open(){return this._db||(this._db=new Promise((res,rej)=>{const r=indexedDB.open('tunebox',4);
     r.onupgradeneeded=()=>{const db=r.result,has=n=>db.objectStoreNames.contains(n);
       if(!has('tracks'))db.createObjectStore('tracks',{keyPath:'id',autoIncrement:true});
       if(!has('info'))db.createObjectStore('info',{keyPath:'id'});
       if(!has('images'))db.createObjectStore('images',{keyPath:'k'});
       if(!has('playlists'))db.createObjectStore('playlists',{keyPath:'id',autoIncrement:true});
       // edits from a backup whose songs aren't on this device yet; applied when those files are added
-      if(!has('pending'))db.createObjectStore('pending',{keyPath:'k'})};
+      if(!has('pending'))db.createObjectStore('pending',{keyPath:'k'});
+      // artist bios, facts and photos from Wikipedia, saved so they work offline
+      if(!has('artists'))db.createObjectStore('artists',{keyPath:'k'})};
     r.onblocked=()=>toast('Close other Tunebox tabs to finish updating');
     r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>db.close();res(db)};r.onerror=()=>rej(r.error)}))},
   async run(store,mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction(store,mode);const req=fn(t.objectStore(store));
@@ -874,7 +922,7 @@ async function readID3(file){
 const AUDIO_RE=/\.(mp3|m4a|aac|flac|wav|ogg|oga|opus)$/i;
 const IMG_RE=/\.(jpe?g|png|webp)$/i;
 const S={tracks:[],albums:[],artists:[],playlists:[],genres:[],liked:[],albumMap:new Map(),artistMap:new Map(),genreMap:new Map(),byId:new Map(),
-  info:new Map(),imgBlobs:new Map(),plRecs:new Map(),folders:[],folderMap:new Map(),
+  info:new Map(),imgBlobs:new Map(),plRecs:new Map(),artInfo:new Map(),folders:[],folderMap:new Map(),
   view:{t:'home'},hist:[],q:'',busy:false,albumFilter:'all',statsPeriod:'month',dupeKeep:{},
   base:[],queue:[],qi:-1,mEnd:0,autoFrom:null,cur:null,srcKey:null,counted:false,history:[],
   shuffle:store.get('shuffle',false),repeat:store.get('repeat',0),sleepAt:0,sleepEnd:false,pageMenu:null,pageEdit:null,menuItems:[],lyr:null,lyrIdx:-1};
@@ -960,6 +1008,7 @@ async function reload(scrollTop=true){
   let recs=[],info=[],imgs=[],pls=[];
   try{[recs,info,imgs,pls]=await Promise.all([DB.all('tracks'),DB.all('info'),DB.all('images'),DB.all('playlists')])}
   catch(e){console.error(e);toast('Could not open your library')}
+  try{S.artInfo=new Map((await DB.all('artists')).map(r=>[r.k,r]))}catch(e){console.warn(e)}
   build(recs,info,imgs,pls);
   if(firstLoad){firstLoad=false;restoreResume()}
   render(scrollTop);
@@ -967,7 +1016,7 @@ async function reload(scrollTop=true){
 }
 
 function build(recs,info,imgs,pls){
-  blobUrls.forEach(u=>URL.revokeObjectURL(u));blobUrls=[];
+  blobUrls.forEach(u=>URL.revokeObjectURL(u));blobUrls=[];artUrls.forEach(u=>URL.revokeObjectURL(u));artUrls=[];
   const url=b=>{const u=URL.createObjectURL(b);blobUrls.push(u);return u};
   colorCache.clear();vividCache.clear();
   S.info=new Map(info.map(i=>[i.id,i]));
@@ -986,18 +1035,17 @@ function build(recs,info,imgs,pls){
     return t;
   });
   // which artists exist on their own in this library? (used to split names sensibly)
-  const known=new Set(tracks.map(t=>artistKey(splitFeat(t.artist,t.title).main)));
+  const solo=/,|;|\/|&|\s(?:and|x|×|\+|with)\s/i,known=new Set();
+  for(const t of tracks){const m=splitFeat(t.artist,t.title).main;if(!solo.test(m))known.add(artistKey(m))}
   for(const t of tracks){
-    const sf=splitFeat(t.artist,t.title,known);t.main=sf.main;t.featNames=sf.feats;t.artistFeats=sf.artistFeats;
-    // "Drake & Future" files under Drake (featuring Future) only if both have songs of their own;
-    // duos like "Simon & Garfunkel" stay together
-    const parts=splitNames(t.main);
-    if(parts.length>1&&parts.every(p=>known.has(artistKey(p)))){
-      const extra=parts.slice(1),seen=new Set([artistKey(parts[0])]);
-      t.main=parts[0];
-      t.featNames=[...extra,...t.featNames].filter(n=>{const k=artistKey(n);if(seen.has(k))return false;seen.add(k);return true});
-      t.artistFeats=[...extra,...t.artistFeats];
-    }
+    const sf=splitFeat(t.artist,t.title,known);
+    // the first name is the song's artist; everyone else on it counts as featured ("Playboi Carti, The Weeknd")
+    const parts=splitNames(sf.main,known),extra=parts.slice(1),seen=new Set([artistKey(parts[0])]);
+    t.main=parts[0]||sf.main;
+    t.featNames=[...extra,...sf.feats].filter(n=>{const k=artistKey(n);if(!k||seen.has(k))return false;seen.add(k);return true});
+    t.artistFeats=[...extra,...sf.artistFeats];t.joined=extra.length>0;
+    // an album artist like "A, B" files the album under A
+    if(t.albumArtist){const aa=splitNames(splitFeat(t.albumArtist,'').main,known);if(aa.length>1&&!/various/i.test(t.albumArtist))t.albumArtist=aa[0]}
   }
   // songs without an album artist: same album name + overlapping artists = same album
   const byTitle=new Map();
@@ -1060,12 +1108,13 @@ function build(recs,info,imgs,pls){
     const p=S.imgBlobs.get(ar.imgKey);
     if(p){ar.cover=url(p);ar.photo=true}
     else ar.cover=(ar.tracks.find(t=>t.coverUrl)||ar.appears.find(t=>t.coverUrl))?.coverUrl||null;
+    applyArtInfo(ar);
   }
   S.artists=[...arts.values()].sort((x,y)=>cmp(x.key,y.key));
   S.artists.forEach((a,i)=>a.idx=i);
   S.artistMap=new Map(S.artists.map(a=>[a.key,a]));
   // show every song's artist with the tidy spelling ("neon coast" -> "Neon Coast")
-  for(const t of tracks){const fn=t.artistFeats.map(n=>arts.get(artistKey(n))?.name||n);t.artist=t.ar.name+(fn.length?' feat. '+fn.join(', '):'')}
+  for(const t of tracks){const fn=t.artistFeats.map(n=>arts.get(artistKey(n))?.name||n);t.artist=t.ar.name+(fn.length?(t.joined?', ':' feat. ')+fn.join(', '):'')}
   for(const a of S.albums)a.artist=a.tracks[0].albumArtist||arts.get(artistKey(a.keyArtist))?.name||a.keyArtist;
   S.tracks=S.albums.flatMap(a=>a.tracks);
   S.byId=new Map(S.tracks.map(t=>[t.id,t]));
@@ -1926,6 +1975,188 @@ function playBtn(list,key,{menu:m,edit}={}){
   <button class="icon ${S.shuffle?'on':''}" data-a="shuffle" title="Shuffle">${ic('shuffle')}</button>
   ${m?`<button class="icon" data-a="pagemenu" title="More">${ic('more')}</button>`:''}</div>`;
 }
+/* ================= artist info (Wikipedia + Wikidata: only the artist's name is sent) ================= */
+const artInfoOn=()=>store.get('artistInfo',true);
+const artBusy=new Set(),artTried=new Set();
+const MUSICY=/\b(rapper|singer|musician|band|group|duo|trio|dj|disc jockey|producer|songwriter|composer|vocalist|guitarist|pianist|drummer|bassist|rock|hip hop|hip-hop|pop|r&b|rap|jazz|music|orchestra|ensemble|collective|artist|entertainer|record)\b/i;
+const NOT_MUSIC=/\b(album|song|single|film|television|tv series|video game|novel|episode|soundtrack album|mixtape|ep by|discography|tour)\b/i;
+async function wikiJSON(u){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),12000);
+  try{const r=await fetch(u,{signal:ctl.signal});if(!r.ok)throw new Error('wiki '+r.status);return await r.json()}finally{clearTimeout(to)}
+}
+// a few likely Wikipedia pages for this name, best guess first
+async function artistCandidates(name){
+  const common={action:'query',format:'json',origin:'*',prop:'description|pageimages|pageprops',piprop:'thumbnail',pithumbsize:'500',ppprop:'wikibase_item|disambiguation',redirects:'1'};
+  // pages named exactly after the artist come first, then a search
+  const exact=['',' (rapper)',' (musician)',' (singer)',' (band)',' (group)',' (DJ)',' (producer)'].map(x=>name+x).join('|');
+  const [ej,sj]=await Promise.all([wikiJSON('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({...common,titles:exact})),
+    wikiJSON('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({...common,generator:'search',gsrsearch:name,gsrlimit:'8'}))]);
+  const seen=new Set(),pages=[];
+  for(const p of Object.values(ej?.query?.pages||{}))if(p.missing===undefined&&p.title){p.index=-5;p.exact=true;pages.push(p);seen.add(p.title)}
+  for(const p of Object.values(sj?.query?.pages||{}).sort((a,b)=>a.index-b.index))if(!seen.has(p.title)){pages.push(p);seen.add(p.title)}
+  for(const p of pages)if(p.pageprops&&'disambiguation' in p.pageprops)p.skip=true;
+  const nk=artistKey(name),base=t=>artistKey(String(t).replace(/\s*\([^)]*\)\s*$/,''));
+  const score=p=>{const d=p.description||'';let s=-p.index;
+    if(base(p.title)===nk)s+=20;else if(base(p.title).includes(nk)||nk.includes(base(p.title)))s+=6;
+    if(p.exact)s+=4;if(MUSICY.test(d))s+=12;if(NOT_MUSIC.test(d))s-=25;if(/\((rapper|singer|musician|band|group|duo)\)/i.test(p.title))s+=4;if(p.thumbnail)s+=1;return s};
+  return pages.filter(p=>!p.skip).map(p=>({title:p.title,desc:p.description||'',thumb:p.thumbnail?.source||'',wd:p.pageprops?.wikibase_item||'',score:score(p)}))
+    .sort((a,b)=>b.score-a.score);
+}
+const wdTime=c=>{const v=c?.mainsnak?.datavalue?.value?.time;if(!v)return null;const m=v.match(/^([+-]\d+)-(\d\d)-(\d\d)/);if(!m)return null;
+  return {y:+m[1],m:+m[2],d:+m[3],prec:c.mainsnak.datavalue.value.precision}};
+async function artistFacts(wd){
+  if(!wd)return {};
+  const j=await wikiJSON('https://www.wikidata.org/w/api.php?'+new URLSearchParams({action:'wbgetentities',ids:wd,props:'claims',format:'json',origin:'*'}));
+  const c=j?.entities?.[wd]?.claims||{},ids=(p,n=3)=>(c[p]||[]).filter(x=>x.rank!=='deprecated').map(x=>x.mainsnak?.datavalue?.value?.id).filter(Boolean).slice(0,n);
+  const f={born:wdTime(c.P569?.[0]),died:wdTime(c.P570?.[0]),formed:wdTime(c.P571?.[0]),active:wdTime(c.P2031?.[0]),
+    realName:c.P1477?.[0]?.mainsnak?.datavalue?.value?.text||'',human:ids('P31',5).includes('Q5')};
+  const want={birthplace:ids('P19',1),origin:ids('P740',1),genres:ids('P136',4),labels:ids('P264',3),members:ids('P527',6)};
+  const all=[...new Set(Object.values(want).flat())];
+  if(all.length){
+    const lj=await wikiJSON('https://www.wikidata.org/w/api.php?'+new URLSearchParams({action:'wbgetentities',ids:all.slice(0,50).join('|'),props:'labels',languages:'en',format:'json',origin:'*'}));
+    const lab=id=>lj?.entities?.[id]?.labels?.en?.value||'';
+    for(const[k,v]of Object.entries(want))f[k]=v.map(lab).filter(Boolean);
+  }
+  return f;
+}
+async function artistSummary(title){
+  const j=await wikiJSON('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title.replace(/ /g,'_'))+'?redirect=true');
+  return {title:j.title||title,desc:j.description||'',extract:j.extract||'',url:j.content_urls?.mobile?.page||j.content_urls?.desktop?.page||'',
+    img:j.thumbnail?.source||'',wd:j.wikibase_item||''};
+}
+// fetch + save. pick: a specific Wikipedia page the person chose; quiet: no toasts
+async function fetchArtistInfo(ar,{pick,quiet}={}){
+  if(!ar||artBusy.has(ar.key))return null;
+  artTried.add(ar.key);
+  if(navigator.onLine===false){if(!quiet)toast("You're offline. Artist info needs the internet.");return 'offline'}
+  artBusy.add(ar.key);refreshArtist(ar);
+  let res;
+  try{
+    let title=pick;
+    if(!title){const c=(await artistCandidates(ar.name))[0];if(c&&c.score>=10)title=c.title}
+    if(!title){const rec={k:ar.key,ok:false,at:Date.now()};await DB.put('artists',rec);S.artInfo.set(ar.key,rec);res='none'}
+    else{
+      const sm=await artistSummary(title);
+      let facts={};try{facts=await artistFacts(sm.wd)}catch(e){console.warn(e)}
+      // Wikimedia only serves certain picture sizes: try a sharper 500px one, then the size it offered
+      let img=null;
+      for(const u of sm.img?[sm.img.replace(/\/\d+px-/,'/500px-'),sm.img]:[]){try{const r=await fetch(u);if(r.ok&&/^image\//.test(r.headers.get('content-type')||'')){img=await r.blob();break}}catch{}}
+      const rec={k:ar.key,ok:true,at:Date.now(),picked:!!pick,...sm,img,facts};
+      await DB.put('artists',rec);S.artInfo.set(ar.key,rec);res='found';
+    }
+  }catch(e){console.warn(e);res='error'}
+  finally{artBusy.delete(ar.key)}
+  applyArtInfo(ar);refreshArtist(ar);
+  if(!quiet)toast({found:`Got info for ${ar.name}`,none:`Couldn't find ${ar.name} on Wikipedia`,error:"Couldn't reach Wikipedia"}[res]);
+  return res;
+}
+let artUrls=[];
+function applyArtInfo(ar){
+  const r=S.artInfo.get(ar.key);ar.wiki=r?.ok?r:null;
+  if(!ar.photo){
+    if(ar.wiki?.img&&store.get('artistPhotos',true)){const u=URL.createObjectURL(ar.wiki.img);artUrls.push(u);ar.cover=u;ar.wikiPhoto=true}
+    else if(ar.wikiPhoto){ar.wikiPhoto=false;ar.cover=(ar.tracks.find(t=>t.coverUrl)||ar.appears.find(t=>t.coverUrl))?.coverUrl||null}
+  }
+}
+function refreshArtist(ar){if(S.view.t==='artist'&&S.view.k===ar.key&&!S.q)render(false)}
+const artStale=r=>!r||(!r.ok&&Date.now()-r.at>14*864e5);
+function autoArtist(ar){
+  if(!artInfoOn()||artBusy.has(ar.key)||artTried.has(ar.key)||!artStale(S.artInfo.get(ar.key))||navigator.onLine===false)return;
+  setTimeout(()=>fetchArtistInfo(ar,{quiet:true}),400);
+}
+// "Wrong artist?": choose the right page from what Wikipedia suggests
+async function pickArtistPage(ar){
+  openModal(`<div class="ef"><h3>Which one is ${esc(ar.name)}?</h3><div id="apList"><div class="ly-none" style="padding:30px 0"><div class="spin"></div></div></div></div>`,'wide');
+  let list=[];try{list=await artistCandidates(ar.name)}catch{}
+  const box=$('#apList');if(!box)return;
+  if(!list.length){box.innerHTML=`<p class="mh-s" style="padding:16px 0">Couldn't find any matches on Wikipedia.</p><div class="ef-btns"><button class="secondary" data-close>Close</button></div>`;return}
+  S.apList=list;
+  box.innerHTML=`<div class="aplist">${list.slice(0,6).map((c,i)=>`<button class="aprow" data-ap="${i}">${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:`<div class="apph">${ic('artists')}</div>`}<div><b>${esc(c.title)}</b><span>${esc(c.desc||'Wikipedia page')}</span></div></button>`).join('')}</div>
+    <div class="ef-btns"><button class="secondary" id="apNone">None of these</button><button class="primary" data-close>Cancel</button></div>`;
+  box.querySelectorAll('[data-ap]').forEach(b=>b.addEventListener('click',()=>{const c=S.apList[+b.dataset.ap];closeModal();fetchArtistInfo(ar,{pick:c.title})}));
+  $('#apNone').addEventListener('click',async()=>{closeModal();const rec={k:ar.key,ok:false,at:Date.now(),never:true};await DB.put('artists',rec);S.artInfo.set(ar.key,rec);artTried.add(ar.key);applyArtInfo(ar);refreshArtist(ar);toast('Artist info removed')});
+}
+let artAllRunning=false;
+async function artistInfoForAll(){
+  if(artAllRunning)return toast('Already getting artist info');
+  const todo=S.artists.filter(a=>a.tracks.length&&!S.artInfo.get(a.key)?.ok&&!S.artInfo.get(a.key)?.never);
+  if(!todo.length)return toast('Every artist already has info');
+  if(navigator.onLine===false)return toast("You're offline. Artist info needs the internet.");
+  artAllRunning=true;let found=0,fails=0,stop=false;
+  openModal(`<div class="ef"><h3>Getting artist info…</h3><p class="mh-s" id="arProg">0 of ${todo.length} artists</p><div class="prog" style="margin:18px 0 6px;width:100%;max-width:none"><i id="arBar"></i></div>
+    <p class="hint" style="margin-top:12px">You can close this. It keeps going in the background.</p><div class="ef-btns"><button class="secondary" id="arStop">Stop</button><button class="primary" data-close>Hide</button></div></div>`,'wide');
+  $('#arStop').addEventListener('click',()=>{stop=true;closeModal()});
+  try{let done=0;
+    for(const a of todo){if(stop)break;
+      const r=await fetchArtistInfo(a,{quiet:true});done++;if(r==='found')found++;
+      if(r==='error'||r==='offline'){if(++fails>=3)break}else fails=0;
+      const pg=$('#arProg'),bar=$('#arBar');if(pg){pg.textContent=`${done} of ${todo.length} artists · found ${found}`;bar.style.width=done/todo.length*100+'%'}
+      await new Promise(r=>setTimeout(r,200));
+    }
+  }finally{artAllRunning=false}
+  if($('#arProg'))closeModal();
+  if(['artists','home'].includes(S.view.t)&&!S.q)render(false);
+  toast(fails>=3?`Stopped: couldn't reach Wikipedia (found ${found})`:`Got info for ${plural(found,'artist')}`);
+}
+const fmtDate=(t,withDay)=>{if(!t)return '';if(t.prec>=11&&withDay)return new Date(Date.UTC(t.y,t.m-1,t.d)).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});return String(t.y)};
+const ageOf=(b,d)=>{if(!b||b.prec<9)return null;const e=d?new Date(Date.UTC(d.y,d.m-1,d.d||1)):new Date();let a=e.getUTCFullYear()-b.y;
+  if(b.prec>=11&&(e.getUTCMonth()+1<b.m||(e.getUTCMonth()+1===b.m&&e.getUTCDate()<b.d)))a--;return a};
+// the "About" card on an artist's page
+function aboutHTML(ar){
+  const w=ar.wiki,busy=artBusy.has(ar.key);
+  if(!w){
+    if(busy)return `<div class="about loading"><div class="spin"></div><span>Looking up ${esc(ar.name)}…</span></div>`;
+    const r=S.artInfo.get(ar.key);
+    if(!artInfoOn()||r?.never)return '';
+    return `<div class="about empty"><span>${r&&!r.ok?`Couldn't find ${esc(ar.name)} on Wikipedia.`:`No info about ${esc(ar.name)} yet.`}</span><div class="btnrow"><button class="smallbtn" data-a="artinfo">${r?'Try again':'Get info'}</button>${r?`<button class="smallbtn" data-a="artpick">Search</button>`:''}</div></div>`;
+  }
+  const f=w.facts||{},facts=[];
+  if(f.realName&&artistKey(f.realName)!==ar.key)facts.push(['Real name',f.realName]);
+  if(f.born){const age=ageOf(f.born,f.died);facts.push([f.died?'Born':'Born',fmtDate(f.born,true)+(f.birthplace?.[0]?` · ${f.birthplace[0]}`:'')+(age!=null&&!f.died?` (age ${age})`:'')])}
+  if(f.died)facts.push(['Died',fmtDate(f.died,true)+(ageOf(f.born,f.died)!=null?` (age ${ageOf(f.born,f.died)})`:'')]);
+  if(!f.born&&f.formed)facts.push(['Formed',fmtDate(f.formed)+(f.origin?.[0]?` · ${f.origin[0]}`:'')]);
+  else if(f.origin?.[0]&&!f.birthplace?.[0])facts.push(['From',f.origin[0]]);
+  if(f.active&&!f.formed)facts.push(['Active since',fmtDate(f.active)]);
+  if(f.members?.length&&!f.human)facts.push(['Members',f.members.join(', ')]);
+  if(f.genres?.length)facts.push(['Genres',f.genres.map(g=>g.replace(/ music$/,'')).join(', ')]);
+  if(f.labels?.length)facts.push(['Labels',f.labels.join(', ')]);
+  return `<div class="about">
+    ${w.desc?`<div class="about-k">${esc((d=>d.charAt(0).toUpperCase()+d.slice(1))(w.desc.replace(/\s*\((born|formed|active)[^)]*\)\s*$/i,'')))}</div>`:''}
+    ${w.extract?`<p class="about-bio" data-a="biomore">${esc(w.extract)}</p>`:''}
+    ${facts.length?`<dl class="facts">${facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`:''}
+    <div class="about-src"><span>From Wikipedia${busy?' · updating…':''}</span><a data-a="artpick">Wrong artist?</a>${w.url?` · <a href="${esc(w.url)}" target="_blank" rel="noopener">Read more</a>`:''}</div>
+  </div>`;
+}
+// "You & them": stats from your own listening
+function youAndHTML(ar){
+  const all=[...ar.tracks,...ar.appears];if(!all.length)return '';
+  const plays=all.reduce((n,t)=>n+(t.plays||0),0);
+  let secs=0;for(const m of Object.values(LOG.months))secs+=m.artists?.[ar.key]||0;
+  const top=[...all].filter(t=>t.plays).sort((a,b)=>b.plays-a.plays)[0];
+  const liked=all.filter(t=>t.liked).length;
+  const share=S.tracks.length?all.length/S.tracks.length*100:0;
+  const rank=S.artists.filter(a=>a.tracks.length).map(a=>[a,a.tracks.reduce((n,t)=>n+(t.plays||0),0)]).sort((x,y)=>y[1]-x[1]).findIndex(x=>x[0]===ar)+1;
+  const first=[...all].sort((a,b)=>(a.added||0)-(b.added||0))[0];
+  const withs=new Map();
+  for(const t of ar.tracks)for(const f of t.feats)withs.set(f,(withs.get(f)||0)+1);
+  for(const t of ar.appears)withs.set(t.ar,(withs.get(t.ar)||0)+1);
+  const often=[...withs.entries()].filter(([a])=>a!==ar).sort((x,y)=>y[1]-x[1]).slice(0,8);
+  const yrs=all.map(t=>parseInt(t.year)).filter(y=>y>1900).sort((a,b)=>a-b);
+  const tiles=[
+    plays?[plays.toLocaleString(),plural(plays,'play').replace(/^[\d,]+ /,'')]:['0','plays so far'],
+    secs>=60?[secs>=3600?(secs/3600).toFixed(secs>=36000?0:1):Math.round(secs/60),secs>=3600?'hours listened':'minutes listened']:null,
+    rank&&plays?['#'+rank,'of your artists']:null,
+    [share>=1?Math.round(share)+'%':'<1%','of your library'],
+    liked?[liked,liked===1?'liked song':'liked songs']:null,
+    yrs.length>1&&yrs[0]!==yrs[yrs.length-1]?[`${yrs[0]}–${String(yrs[yrs.length-1]).slice(2)}`,'years your songs span']:null
+  ].filter(Boolean).slice(0,6);
+  return `<h2 class="h2">You &amp; ${esc(ar.name)}</h2>
+    <div class="youtiles">${tiles.map(([b,s])=>`<div class="yt"><b>${b}</b><span>${s}</span></div>`).join('')}</div>
+    ${top?`<div class="youline">Your #1: <a data-album="${top.a.idx}">${esc(top.title)}</a> · ${plural(top.plays,'play')}</div>`:''}
+    ${first?.added?`<div class="youline">In your library since ${new Date(first.added).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</div>`:''}
+    ${often.length?`<h2 class="h2">Often with</h2><div class="shelf">${often.map(([a])=>artistCard(a)).join('')}</div>`:''}`;
+}
+
 function hero({artHtml,kicker,title,meta,editable,round}){
   const a=editable?`<button class="heroart ${round?'round':''}" data-a="editpage" title="Change picture">${artHtml}<span class="editbadge"><div>${ic('image')}<span>Change picture</span></div></span></button>`:artHtml;
   return `<section class="hero">${a}<div><div class="kicker">${kicker}</div><h1 class="big">${esc(title)}</h1><div class="meta">${meta}</div></div></section>`;
@@ -1944,25 +2175,23 @@ function renderSide(){
   $('#lib').innerHTML=`<button class="libitem ${v.t==='liked'&&!S.q?'on':''}" data-src="liked">${likedArt()}<div><b>Liked Songs</b><span>${plural(S.liked.length,'song')}</span></div></button>`+
     S.folders.map(f=>`<button class="libitem ${v.t==='folder'&&v.k===f.key&&!S.q?'on':''}" data-src="${esc(KEY.folder(f))}">${folderArt(f)}<div><b>${esc(f.name)}</b><span>Folder · ${plural(f.playlists.length,'playlist')}</span></div></button>`).join('')+
     S.playlists.filter(p=>!p.fold).map(p=>`<button class="libitem ${v.t==='pl'&&v.id===p.id&&!S.q?'on':''}" data-src="pl:${p.id}">${plArt(p)}<div><b>${esc(p.name)}</b><span>${plural(p.tracks.length,'song')}</span></div></button>`).join('')+
-    Object.keys(SMART).map(k=>`<button class="libitem ${v.t==='smart'&&v.k===k&&!S.q?'on':''}" data-src="smart:${k}">${smartArt(k)}<div><b>${SMART[k].title}</b><span>Made for you</span></div></button>`).join('');
+    Object.keys(SMART).filter(k=>k!=='most').map(k=>`<button class="libitem ${v.t==='smart'&&v.k===k&&!S.q?'on':''}" data-src="smart:${k}">${smartArt(k)}<div><b>${SMART[k].title}</b><span>Made for you</span></div></button>`).join('');
 }
 
 function homeView(){
   const hr=new Date().getHours(),greet=hr<5?'Up late?':hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
-  const quick=[],seen=new Set(),addQ=k=>{if(quick.length<6&&!seen.has(k)&&resolveSource(k)){quick.push(k);seen.add(k)}};
+  const quick=[],seen=new Set(),addQ=k=>{if(quick.length<6&&k!=='smart:most'&&!seen.has(k)&&resolveSource(k)){quick.push(k);seen.add(k)}};
   store.get('recents',[]).forEach(addQ);
   if(S.liked.length)addQ('liked');
   S.playlists.forEach(p=>addQ(KEY.pl(p)));
   S.albums.forEach(a=>addQ(KEY.album(a)));
   const day=Math.floor(Date.now()/864e5);
   const recentAdded=[...S.albums].sort((x,y)=>y.added-x.added).slice(0,12);
-  const top=S.tracks.filter(t=>t.plays).sort((a,b)=>b.plays-a.plays||(b.lastPlayed||0)-(a.lastPlayed||0)).slice(0,5);
-  const made=Object.keys(SMART).filter(k=>SMART[k].list().length);
+  const made=Object.keys(SMART).filter(k=>k!=='most'&&SMART[k].list().length);
   const hours=S.tracks.reduce((n,t)=>n+(t.dur||0),0)/3600;
   const lb=store.get('lastBackup',0),due=S.tracks.length>=10&&Date.now()-lb>30*864e5;
   return `<h1 class="title greet">${greet}</h1>
   <div class="quick">${quick.map(k=>{const s=resolveSource(k);return `<div class="qt" data-src="${esc(k)}">${s.artFn('')}<b>${esc(s.title)}</b><button class="qplay" data-playsrc="${esc(k)}" title="Play">${ic('play')}</button></div>`}).join('')}</div>
-  ${top.length?`<h2 class="h2">On repeat</h2>${rowsHTML(top,'smart:most')}`:''}
   ${made.length?`<h2 class="h2">Made for you</h2><div class="shelf">${made.map(k=>srcCard('smart:'+k)).join('')}</div>`:''}
   <h2 class="h2">Recently added</h2><div class="shelf">${recentAdded.map(albumCard).join('')}</div>
   ${S.artists.length>1?`<h2 class="h2">Your artists</h2><div class="shelf">${seeded(S.artists.filter(a=>a.tracks.length),day+7).slice(0,12).map(artistCard).join('')}</div>`:''}
@@ -1998,7 +2227,7 @@ function settingsView(){
   <div class="setgroup"><h3>Playback</h3>
     <div class="setrow"><div><b>Crossfade</b><span>${canVol?(xf?`Songs blend together over ${xf} seconds`:'Off. Slide to blend songs into each other'):'iPhone doesn\'t let web apps change volume, so crossfade only works on a computer or Android.'}</span></div>
       ${canVol?`<input type="range" min="0" max="12" step="1" value="${xf}" data-xf style="--p:${xf/12*100}%">`:''}</div>
-    <div class="setrow"><div><b>Gapless playback</b><span>${store.get('xfade',0)&&canVol?'Crossfade is on, so it takes over between songs.':'No pause between songs, so live albums and DJ mixes flow straight through'}</span></div>${sw('gapless',true)}</div>
+    ${isIOS?'':`<div class="setrow"><div><b>Gapless playback</b><span>${store.get('xfade',0)&&canVol?'Crossfade is on, so it takes over between songs.':'No pause between songs, so live albums and DJ mixes flow straight through'}</span></div>${sw('gapless',true)}</div>`}
     <div class="setrow"><div><b>Autoplay</b><span>When your queue ends, keep playing similar songs from your library</span></div>${sw('autoplay',true)}</div>
     <div class="setrow"><div><b>Smart shuffle</b><span>Shuffle spreads artists out so you don't get the same one twice in a row</span></div>${sw('smartShuffle',true)}</div>
     <div class="setrow"><div><b>Hidden from shuffle</b><span>${(()=>{const n=S.tracks.filter(t=>t.noShuffle).length;return n?`${plural(n,'song')} that shuffle and autoplay skip`:'None. Tap ⋯ on a song, album or artist and choose “Hide from shuffle”.'})()}</span></div>${S.tracks.some(t=>t.noShuffle)?`<button class="smallbtn" data-nav="hidden">See all</button>`:''}</div>
@@ -2007,12 +2236,17 @@ function settingsView(){
     <div class="setrow"><div><b>Find lyrics automatically</b><span>Looks up lyrics for songs that don't have any, from LRCLIB, a free lyrics site. Only the song's name, artist and length are sent.</span></div>${sw('autoLyrics',true)}</div>
     <div class="setrow"><div><b>Lyrics for your whole library</b><span>${(()=>{const n=S.tracks.filter(t=>!t.lyricsText).length,h=S.tracks.length-n;return `${plural(h,'song')} ${h===1?'has':'have'} lyrics. Fetch them for the other ${n} now so they work offline too.`})()}</span></div><button class="smallbtn" data-a="lyricsall">Find all</button></div>
   </div>
+  <div class="setgroup"><h3>Artists</h3>
+    <div class="setrow"><div><b>Artist info</b><span>Fills in each artist's bio, facts and photo from Wikipedia. Only the artist's name is sent.</span></div>${sw('artistInfo',true)}</div>
+    <div class="setrow"><div><b>Wikipedia photos</b><span>Use the artist's photo from Wikipedia when you haven't picked one yourself</span></div>${sw('artistPhotos',true)}</div>
+    <div class="setrow"><div><b>Info for every artist</b><span>${(()=>{const n=S.artists.filter(a=>a.tracks.length&&!S.artInfo.get(a.key)?.ok&&!S.artInfo.get(a.key)?.never).length;return n?`Get it now for the ${plural(n,'artist')} still missing it, so it works offline too.`:'Every artist has their info.'})()}</span></div><button class="smallbtn" data-a="artinfoall">Get all</button></div>
+  </div>
   <div class="setgroup"><h3>Gestures</h3>
     <ul class="glist">
       <li><b>Swipe a song right</b><span>Play it next</span></li>
       <li><b>Swipe a song left</b><span>Like or unlike it</span></li>
       <li><b>Swipe from the left edge</b><span>Go back</span></li>
-      <li><b>Pull down at the top of a page</b><span>Shuffle what's on it</span></li>
+      <li><b>Pull down on Songs</b><span>Shuffle all your songs</span></li>
       <li><b>Swipe the mini player up</b><span>Open the full player</span></li>
       <li><b>Swipe the mini player or cover sideways</b><span>Next or previous song</span></li>
       <li><b>Double-tap the cover</b><span>Like the song</span></li>
@@ -2106,7 +2340,7 @@ function render(scrollTop=true){
     h=`<h1 class="title">Playlists</h1><div class="grid"><div class="card newpl" data-newpl><div class="artwrap"><div class="art">${ic('plus')}</div></div><b>New playlist</b><span>Make your own mix</span></div>
       ${S.playlists.length>1?`<div class="card newpl" data-a="newfolder"><div class="artwrap"><div class="art">${ic('folder')}</div></div><b>New folder</b><span>Group your playlists</span></div>`:''}
       ${srcCard('liked')}${S.folders.map(f=>srcCard(KEY.folder(f))).join('')}${S.playlists.filter(p=>!p.fold).map(p=>srcCard(KEY.pl(p))).join('')}</div>
-      <h2 class="h2">Made for you</h2><div class="grid">${Object.keys(SMART).map(k=>srcCard('smart:'+k)).join('')}</div>`;
+      <h2 class="h2">Made for you</h2><div class="grid">${Object.keys(SMART).filter(k=>k!=='most').map(k=>srcCard('smart:'+k)).join('')}</div>`;
   }else if(v.t==='smart'){
     const s=SMART[v.k],list=s.list(),k='smart:'+v.k;
     setTint(null,'',s.g[0]);
@@ -2139,10 +2373,13 @@ function render(scrollTop=true){
     h=hero({artHtml:art(ar.cover,ar.name,'xl round'),kicker:ar.tracks.length?'Artist':'Featured artist',title:ar.name,editable:true,round:true,
         meta:[ar.tracks.length&&plural(ar.tracks.length,'song'),full.length&&plural(full.length,'album'),singles.length&&plural(singles.length,'single'),ar.appears.length&&`on ${plural(ar.appears.length,'other song')}`].filter(Boolean).join(' · ')})+
       playBtn(ar.tracks.length?ar.tracks:ar.appears,k,{menu:()=>artistMenu(ar),edit:()=>editArtist(ar)})+
-      (top.length?`<h2 class="h2" style="margin-top:8px">Songs</h2>${rowsHTML(top,k)}`:'')+
+      aboutHTML(ar)+
+      (top.length?`<h2 class="h2" style="margin-top:8px">Songs</h2>${rowsHTML(top.slice(0,S.allTop===ar.key?top.length:10),k)}${top.length>10&&S.allTop!==ar.key?`<button class="smallbtn more" data-a="alltop">Show all ${top.length}</button>`:''}`:'')+
       (full.length?`<h2 class="h2">Albums</h2><div class="grid">${full.map(albumCard).join('')}</div>`:'')+
       (singles.length?`<h2 class="h2">Singles &amp; EPs</h2><div class="grid">${singles.map(albumCard).join('')}</div>`:'')+
-      (ar.appears.length?`<h2 class="h2">Appears on</h2>${rowsHTML(ar.appears,'appears:'+ar.key)}`:'');
+      (ar.appears.length?`<h2 class="h2">Appears on</h2>${rowsHTML(ar.appears,'appears:'+ar.key)}`:'')+
+      youAndHTML(ar);
+    autoArtist(ar);
   }
   content.innerHTML=h;
   markPlaying();
@@ -2168,7 +2405,7 @@ function silentWav(){const n=800,buf=new ArrayBuffer(44+n),v=new DataView(buf),w
   for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))}
 let warmed=false;
 function warmUp(){
-  if(warmed||B._tid||audio===B)return;warmed=true;
+  if(isIOS||warmed||B._tid||audio===B)return;warmed=true;
   const u=silentWav();B.src=u;
   B.play().then(()=>{if(!B._tid)B.pause()}).catch(()=>{warmed=false}).finally(()=>{if(!B._tid){B.removeAttribute('src');try{B.load()}catch{}}URL.revokeObjectURL(u)});
 }
@@ -2230,7 +2467,9 @@ function setMeta(t){
   navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:t.album,artwork:t.coverUrl?[{src:t.coverUrl,sizes:'512x512'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
 }
 /* gapless: the next song waits, loaded, on the spare player and starts the moment this one ends */
-const gaplessOn=()=>store.get('gapless',true)&&!xfSecs();
+// iPhone follows whichever player started last for the Lock Screen and Control Center, so swapping between two
+// players there made them show "Not Playing" / paused while music played. iPhone sticks to one player.
+const gaplessOn=()=>!isIOS&&store.get('gapless',true)&&!xfSecs();
 let gapT=null;
 function cancelGap(){clearTimeout(gapT);gapT=null}
 function preloadNext(){
@@ -2301,7 +2540,7 @@ function prev(){if(!S.cur)return;finishFade();if(audio.currentTime>3||S.qi===0)a
 function toggle(){
   if(!S.cur){if(S.tracks.length)playList(S.tracks,null,'songs');return}
   finishFade();
-  if(audio.paused){warmUp();S.wantPlay=true;if(!audio.getAttribute('src')||audio.error)setSrc(audio,S.cur);audio.play().catch(()=>{})}else audio.pause();
+  if(audio.paused){warmUp();S.wantPlay=true;if(!audio.getAttribute('src')||audio.error)setSrc(audio,S.cur);audio.play().catch(()=>{})}else{A.pause();B.pause()}
 }
 function playNext(list){
   if(!S.cur)return playList(list,0,null);
@@ -2557,7 +2796,10 @@ function paintTime(){
   if('mediaSession' in navigator&&d&&navigator.mediaSession.setPositionState){try{navigator.mediaSession.setPositionState({duration:d,position:Math.min(audio.currentTime,d),playbackRate:audio.playbackRate||1})}catch{}}
 }
 for(const el of[A,B]){
-  el.addEventListener('play',e=>{setRate(e.target);paintPlay()});el.addEventListener('pause',paintPlay);
+  el.addEventListener('play',e=>{const x=e.target;
+    if(x!==audio&&x._tid&&!x._gapOld&&!(fade&&(fade.old===x||fade.nu===x))){x.pause();return}
+    setRate(x);paintPlay();if(x===audio&&S.cur)setMeta(S.cur)});
+  el.addEventListener('pause',paintPlay);
   el.addEventListener('timeupdate',e=>{if(e.target===audio)paintTime()});
   el.addEventListener('loadedmetadata',e=>{if(e.target!==audio)return;
     if(audio._seekTo){audio.currentTime=audio._seekTo;audio._seekTo=0}
@@ -2588,7 +2830,7 @@ setVol(lastVol);
 
 if('mediaSession' in navigator){
   const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
-  h('play',()=>{if(audio.paused||!S.cur)toggle()});h('pause',()=>{finishFade();audio.pause()});
+  h('play',()=>{if(audio.paused||!S.cur)toggle()});h('pause',stopAll);h('stop',stopAll);
   h('previoustrack',prev);h('nexttrack',()=>next(false));
   h('seekto',e=>{finishFade();audio.currentTime=e.seekTime;paintTime()});
 }
@@ -2600,7 +2842,9 @@ const ACT={toggle,prev,next:()=>{finishFade();next(false)},shuffle:toggleShuffle
   mute:()=>setVol(+vol.value?0:(lastVol||80)),queue:showQueue,sleep:sleepMenu,expand:openSheet,speed:speedMenu,
   lyrics:()=>setLyr(!$('#sheet').classList.contains('lyr')),lyricsOpen:()=>{openSheet();setLyr(true)},
   editlyrics:()=>S.cur&&editLyrics(S.cur),findlyrics:()=>S.cur&&findLyrics(S.cur),lyricsall:lyricsForAll,recap:showRecap,dedupeall:()=>removeDupes(S.dupes||[]),
-  curmenu:()=>S.cur&&trackMenu(S.cur),pagemenu:()=>S.pageMenu?.(),editpage:()=>S.pageEdit?.(),
+  curmenu:()=>S.cur&&trackMenu(S.cur),
+  artinfo:()=>{const ar=S.artistMap.get(S.view.k);if(ar)fetchArtistInfo(ar)},artpick:()=>{const ar=S.artistMap.get(S.view.k);if(ar)pickArtistPage(ar)},
+  biomore:()=>$('.about-bio')?.classList.toggle('open'),artinfoall:artistInfoForAll,alltop:()=>{S.allTop=S.view.k;render(false)},pagemenu:()=>S.pageMenu?.(),editpage:()=>S.pageEdit?.(),
   select:()=>inSel()?exitSel():enterSel(),selDone:exitSel,
   backup:backupMenu,newfolder:()=>newFolder(),foldpick:()=>{const f=S.folderMap.get(S.view.k);if(f)editFolderPlaylists(f)},unhideall:()=>setNoShuffle(S.tracks.filter(t=>t.noShuffle),false),restore:()=>{closeModal();$('#pickBackup').click()},
   selAll:()=>{const rows=[...$$('#content .row[data-id]')],all=rows.length&&rows.every(r=>r.classList.contains('sel'));rows.forEach(r=>r.classList.toggle('sel',!all));paintSel()},
@@ -2635,10 +2879,11 @@ document.addEventListener('click',e=>{
   if(d.like)return toggleLike(d.like==='cur'?S.cur:S.byId.get(+d.like));
   if(d.more){const k=el.closest('.rows')?.dataset.key||'';return trackMenu(S.byId.get(+d.more),{pl:k.startsWith('pl:')?+k.slice(3):null})}
   if(d.a)return ACT[d.a]?.();
-  if(d.set){const defs={autoplay:true,smartShuffle:true,followColors:true,gapless:true,autoLyrics:true},v=!store.get(d.set,defs[d.set]);store.set(d.set,v);el.classList.toggle('on',v);
+  if(d.set){const defs={autoplay:true,smartShuffle:true,followColors:true,gapless:true,autoLyrics:true,artistInfo:true,artistPhotos:true},v=!store.get(d.set,defs[d.set]);store.set(d.set,v);el.classList.toggle('on',v);
     if(d.set==='followColors')applyColors(S.cur);
+    if(d.set==='artistPhotos')S.artists.forEach(applyArtInfo);
     if(d.set==='gapless'&&!v){cancelGap();const o=other();if(o._pre)clearEl(o)}
-    return toast(`${{autoplay:'Autoplay',smartShuffle:'Smart shuffle',followColors:'Song colors',gapless:'Gapless playback',autoLyrics:'Automatic lyrics'}[d.set]} ${v?'on':'off'}`)}
+    return toast(`${{autoplay:'Autoplay',smartShuffle:'Smart shuffle',followColors:'Song colors',gapless:'Gapless playback',autoLyrics:'Automatic lyrics',artistInfo:'Artist info',artistPhotos:'Wikipedia photos'}[d.set]} ${v?'on':'off'}`)}
   if(d.chip){S.albumFilter=d.chip;return render(false)}
   if(d.period){S.statsPeriod=d.period;return render(false)}
   if(d.keep){const[sig,id]=d.keep.split('|');S.dupeKeep[sig]=+id;return render(false)}
@@ -2683,6 +2928,8 @@ function goBack(){
   if(S.hist.length){S.view=S.hist.pop();render()}
 }
 $('#back').addEventListener('click',goBack);
+// iPhone only sends taps to things it thinks are tappable, so the dark area around a menu listens itself
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 let qT;$('#q').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{S.q=e.target.value.trim();render()},120)});
 
 /* ================= gestures (touch screens) ================= */
@@ -2715,11 +2962,8 @@ function slideSwap(getEl,dir,change){
 function skipBy(dir){finishFade();if(dir>0)next(false);else if(S.qi>0){S.qi--;start()}else{audio.currentTime=0}}
 // pull down at the top of a page: shuffle what's on it
 function pullTarget(){
-  if(!S.tracks.length||S.q)return null;
-  const pb=$('#content [data-playall]');
-  if(pb)return {list:lists[+pb.dataset.playall],key:pb.dataset.key,name:resolveSource(pb.dataset.key)?.title||'this'};
-  if(['home','songs','albums','artists','genres'].includes(S.view.t))return {list:S.tracks,key:'songs',name:'your library'};
-  return null;
+  if(!S.tracks.length||S.q||S.view.t!=='songs')return null;
+  return {list:S.tracks,key:'songs',name:'all your songs'};
 }
 function pullShuffle(tg){
   if(!S.shuffle){S.shuffle=true;store.set('shuffle',true);$$('[data-a=shuffle]').forEach(b=>b.classList.add('on'))}
@@ -2736,9 +2980,11 @@ function gStart(e){
   G.on=false;
   if(e.touches.length!==1)return;
   const p=e.touches[0],t=e.target,now=performance.now();
-  if($('#modal').classList.contains('open')||t.closest('input,textarea,select'))return;
+  if(t.closest('input,textarea,select'))return;
+  const mo=$('#modal').classList.contains('open');if(mo&&!t.closest('.mbox'))return;
   Object.assign(G,{on:true,x0:p.clientX,y0:p.clientY,dx:0,dy:0,lock:null,kind:null,armed:false,t,hist:[[now,p.clientX,p.clientY]],zone:null});
-  if($('#sheet').classList.contains('open')){G.zone=t.closest('#sheet')?'sheet':null;G.onArt=!!t.closest('#shArt');G.inLyr=!!t.closest('.sh-lyrics');}
+  if(mo){G.zone='modal';G.mbox=t.closest('.mbox')}
+  else if($('#sheet').classList.contains('open')){G.zone=t.closest('#sheet')?'sheet':null;G.onArt=!!t.closest('#shArt');G.inLyr=!!t.closest('.sh-lyrics');}
   else if(isPhone()&&t.closest('#player')&&S.cur)G.zone='mini';
   else if(t.closest('#main')){G.zone='main';G.edge=p.clientX<28&&(S.hist.length>0||!!S.q);G.row=t.closest('#content .row[data-id]');G.top=main.scrollTop<=0}
   if(!G.zone)G.on=false;
@@ -2751,6 +2997,7 @@ function pick(dx,dy){
     if(!h&&G.inLyr&&dy>0&&$('#shLyrics').scrollTop<=0)return 'sheetDown';
     return null;
   }
+  if(G.zone==='modal')return !h&&dy>0&&G.mbox.scrollTop<=0?'modalDown':null;
   if(G.zone==='mini')return h?'miniH':(dy<0?'miniUp':null);
   if(G.zone==='main'){
     if(inSel())return null;
@@ -2791,6 +3038,7 @@ function gMove(e){
       G.bg.innerHTML=right?`${ic('playnext')}<span>Play next</span>`:`<span>${t?.liked?'Unlike':'Like'}</span>${ic(t?.liked?'heartO':'heart')}`;break}
     case 'miniH':{const el=$('#np');el.style.transition='none';el.style.transform=`translateX(${dx}px)`;el.style.opacity=String(Math.max(.2,1-Math.abs(dx)/260));cross(Math.abs(dx)>=70);break}
     case 'miniUp':{const sh=$('#sheet'),y=Math.min(0,dy);sh.style.transition='none';sh.style.visibility='visible';sh.style.transform=`translateY(calc(100% + ${y}px))`;cross(y<=-90);break}
+    case 'modalDown':{const b=G.mbox;b.style.transition='none';b.style.transform=`translateY(${Math.max(0,dy)}px)`;cross(dy>=100);break}
     case 'sheetDown':{const sh=$('#sheet');sh.style.transition='none';sh.style.transform=`translateY(${Math.max(0,dy)}px)`;cross(dy>=120);break}
     case 'sheetUp':{const el=$('.sh-inner');el.style.transition='none';el.style.transform=`translateY(${Math.max(-60,dy*.3)}px)`;cross(dy<=-90);
       const hn=hint('upHint',`${ic('queue')}<span>${G.armed?'Let go for the queue':'Swipe up for the queue'}</span>`);hn.style.opacity=Math.min(1,-dy/90);break}
@@ -2819,6 +3067,8 @@ function gEnd(e,cancel){
       else anim($('#np'),{transform:'',opacity:''},220);break}
     case 'miniUp':{const sh=$('#sheet'),go=fast(dy<=-90,v.y<-.4&&dy<-30);
       sh.style.transition='';sh.style.transform='';sh.style.visibility='';if(go)openSheet();break}
+    case 'modalDown':{const b=G.mbox,go=fast(dy>=100,v.y>.5&&dy>30);
+      if(go){anim(b,{transform:'translateY(110%)'},200);setTimeout(closeModal,120)}else anim(b,{transform:''},220);break}
     case 'sheetDown':{const sh=$('#sheet'),go=fast(dy>=120,v.y>.5&&dy>40);
       sh.style.transition='';sh.style.transform='';if(go)closeSheet();break}
     case 'sheetUp':{anim($('.sh-inner'),{transform:''},240);hint('upHint').style.opacity=0;if(!cancel&&dy<=-90)showQueue();break}
