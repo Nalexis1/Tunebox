@@ -649,8 +649,10 @@ input[type=range]::-webkit-slider-thumb{box-shadow:0 0 12px 2px color-mix(in srg
 .sh-bg>*{filter:blur(80px) saturate(1.7) brightness(.5)}
 .sh-bg::after{background:radial-gradient(130% 80% at 50% 38%,transparent 30%,#03020ab3 100%),linear-gradient(180deg,#0000 0%,#0005 55%,#000b 100%)}
 .sh-title{font-weight:600;font-size:22px;letter-spacing:-.03em;line-height:1.25}
-.sh-art>*{grid-area:1/1}
-.sh-art::before{content:"";grid-area:1/1;width:min(125%,58vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 55%,transparent),color-mix(in srgb,var(--accent3) 14%,transparent) 60%,transparent);opacity:.25;transform:scale(.85);transition:opacity 1s,transform 1s;pointer-events:none}
+/* the cover sizes itself to the room it has, so it can never spill onto the title */
+.sh-art{container-type:size}
+.sh-art .art{width:min(100%,46vh);width:min(100cqw,100cqh)}
+.sh-art::before{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(125%,58vh);width:min(125cqw,125cqh);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 55%,transparent),color-mix(in srgb,var(--accent3) 14%,transparent) 60%,transparent);opacity:.25;transform:scale(.85);transition:opacity 1s,transform 1s;pointer-events:none}
 body.isplaying .sh-art::before{opacity:.85;transform:none}
 body.isplaying .sheet.open .sh-art::before{animation:aura 6s ease-in-out infinite}
 @keyframes aura{50%{transform:scale(1.1);opacity:.6}}
